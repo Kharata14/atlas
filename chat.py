@@ -1,4 +1,4 @@
-"""Atlas's conversation history, for the Glass desktop's chat page (Control Center -> Atlas).
+"""Atlas's conversation history, for the Daimler desktop's chat page (Control Center -> Atlas).
 
 One JSON object per line in ~/.local/state/atlas/chat.jsonl:
     {"t": unix time, "who": "you" | "atlas", "text": "...", "via": "voice" | "typed"}

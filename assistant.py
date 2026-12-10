@@ -44,7 +44,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().with_name(".env"))
-# the key you saved in Glass Settings › Atlas (outside the code, only you can read it) wins over .env
+# the key you saved in Daimler Settings › Atlas (outside the code, only you can read it) wins over .env
 _KEY_FILE = Path.home() / ".config" / "atlas" / "key"
 try:
     _k = _KEY_FILE.read_text().strip()
@@ -92,7 +92,7 @@ VOICE = os.getenv("GEMINI_VOICE", "Charon")
 HALF_DUPLEX = os.getenv("HALF_DUPLEX", "0") == "1"
 
 # Wake word ("Atlas"), detected locally with Vosk. WAKE_WORD=0 turns it off.
-# The wake word can also be switched off from Glass (Settings › Atlas): it leaves this file behind.
+# The wake word can also be switched off from Daimler (Settings › Atlas): it leaves this file behind.
 # Off = no microphone at all while he sleeps (the dock icon / hotkey wakes him), the most frugal.
 WAKE_OFF_FILE = Path.home() / ".config" / "atlas" / "wake-off"
 # Settings › Atlas › Voice off: no spoken conversation at all (typing still works), so no wake word either
@@ -244,7 +244,7 @@ TIMER_TOOL = {
 
 DESKTOP_TOOL = {
     "name": "desktop",
-    "description": "The user's desktop itself (the Glass shell). set: switch dark (dark mode; off = light "
+    "description": "The user's desktop itself (the Daimler shell). set: switch dark (dark mode; off = light "
                    "mode), dnd (do not disturb), night (night light, warm screen), awake (keep the "
                    "laptop from sleeping/locking), dockautohide; value on/off/toggle. open: show a "
                    "panel: library (all apps), cc (control center), overview, wifi, bluetooth, sound, "

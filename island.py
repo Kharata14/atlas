@@ -1,9 +1,9 @@
-"""Tell the Glass desktop's island what Atlas is doing, so you can see it live:
+"""Tell the Daimler desktop's island what Atlas is doing, so you can see it live:
     qs -c daimler ipc call atlas state <mode> "<text>"
 modes: awake | heard | doing | said | done | sleep  (see ~/.config/quickshell/daimler/services/Atlas.qml)
 
 Fire-and-forget from a background thread: never blocks the audio loop, and does nothing if the
-desktop isn't running (or isn't Glass). Updates are coalesced -- the island only ever needs the
+desktop isn't running (or isn't Daimler). Updates are coalesced -- the island only ever needs the
 latest state, so a burst of transcription chunks becomes one call every ~120 ms.
 """
 import os
@@ -70,9 +70,9 @@ def doing(name: str, args: dict) -> None:
 
 
 def timer(action: str, minutes: float = 0.0, label: str = "") -> dict:
-    """The island's countdown (Glass's `timer` IPC). Blocking: run it in a thread."""
+    """The island's countdown (Daimler's `timer` IPC). Blocking: run it in a thread."""
     if not _QS:
-        return {"ok": False, "error": "the Glass desktop isn't available"}
+        return {"ok": False, "error": "the Daimler desktop isn't available"}
     secs = max(0, round(minutes * 60))
     call = {"start": ["start", f"{secs}s", label], "pause": ["pause"], "resume": ["resume"],
             "cancel": ["cancel"], "add": ["add", str(secs)], "status": ["status"]}.get(action)
@@ -96,9 +96,9 @@ def timer(action: str, minutes: float = 0.0, label: str = "") -> dict:
 
 
 def desktop(action: str, name: str = "", value: str = "") -> dict:
-    """The Glass desktop's own switches and panels (its `desktop` IPC). Blocking: run in a thread."""
+    """The Daimler desktop's own switches and panels (its `desktop` IPC). Blocking: run in a thread."""
     if not _QS:
-        return {"ok": False, "error": "the Glass desktop isn't available"}
+        return {"ok": False, "error": "the Daimler desktop isn't available"}
     call = {"status": ["status"], "set": ["set", name, value or "toggle"], "open": ["open", name],
             "run": ["run", name]}.get(action)
     if call is None:

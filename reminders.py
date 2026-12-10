@@ -94,7 +94,7 @@ if __name__ == "__main__":
     sys.exit(_cli(sys.argv[1] if len(sys.argv) > 1 else ""))
 
 
-# "remind me when I'm back": the desktop (Glass) shows these when the user returns to the laptop
+# "remind me when I'm back": the desktop (Daimler) shows these when the user returns to the laptop
 BACK_PATH = PATH.with_name("back-reminders.json")
 
 

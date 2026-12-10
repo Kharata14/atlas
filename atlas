@@ -97,7 +97,7 @@ case "${1:-}" in
         if running; then send USR1; else start; fi ;;
     --ask)
         shift
-        # everyday commands (volume, wifi, timers, music, open apps…) are done instantly by Glass,
+        # everyday commands (volume, wifi, timers, music, open apps…) are done instantly by Daimler,
         # no AI and no quota; anything else goes to Atlas
         INSTANT="$HOME/.config/quickshell/daimler/scripts/instant.py"
         if [[ -f "$INSTANT" ]] && INSTANT_LOG=1 python3 -I "$INSTANT" "$*"; then exit 0; fi
