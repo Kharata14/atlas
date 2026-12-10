@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Atlas launcher. install.sh copies this to ~/.local/bin/atlas.
+#
+#   atlas               start Atlas (awake), or wake him if he's already running
+#   atlas --background  start Atlas asleep (used for auto-start on login)
+#   atlas --toggle      wake / put to sleep (the hotkey uses this); starts him if needed
+#   atlas --ask "..."   a typed request: he does it silently and answers in text (the search bar uses this)
+#   atlas --show        open a terminal showing what Atlas hears and does (his live log)
+#   atlas --free-vram   unload the local click-finder model from the GPU right now
+#   atlas --quit        stop Atlas
+#   atlas --status      is he running?
+#
+# Atlas runs in the background with no window. Approvals come as notifications with
+# Allow / Deny buttons. Log: ~/.local/state/atlas/atlas.log
+
+set -u
+ATLAS_DIR="${ATLAS_DIR:-__ATLAS_DIR__}"
+PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/atlas.pid"
+LOGDIR="${XDG_STATE_HOME:-$HOME/.local/state}/atlas"
+LOG="$LOGDIR/atlas.log"
+PY="$ATLAS_DIR/.venv/bin/python"
+
+running() {
+    [[ -f "$PIDFILE" ]] || return 1
+    local pid; pid="$(<"$PIDFILE")"
+    [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null && grep -q assistant.py "/proc/$pid/cmdline" 2>/dev/null
+}
+
+send() { kill "-$1" "$(<"$PIDFILE")"; }
+
+notify() { command -v notify-send >/dev/null && notify-send -a Atlas -i atlas "Atlas" "$1"; true; }
+
+start() {  # args are passed to assistant.py
+    if [[ ! -x "$PY" ]]; then
+        notify "Atlas isn't installed yet: run install.sh in $ATLAS_DIR"
+        echo "atlas: $PY not found; run install.sh first" >&2; exit 1
+    fi
+    mkdir -p "$LOGDIR"
+    # keep the log small: start fresh when it grows past ~2 MB
+    if [[ -f "$LOG" ]] && (( $(stat -c %s "$LOG") > 2000000 )); then mv -f "$LOG" "$LOG.old"; fi
+    printf '\n===== Atlas started %s =====\n' "$(date '+%F %T')" >> "$LOG"
+    cd "$ATLAS_DIR" || exit 1
+    PYTHONUNBUFFERED=1 setsid "$PY" "$ATLAS_DIR/assistant.py" "$@" >>"$LOG" 2>&1 </dev/null &
+    local pid=$!
+    sleep 3
+    if ! kill -0 "$pid" 2>/dev/null; then
+        notify "Atlas stopped right after starting. Run: atlas --show"
+        echo "atlas: failed to start, last lines of $LOG:" >&2
+        tail -n 15 "$LOG" >&2
+        exit 1
+    fi
+}
+
+# Open a terminal that follows the log.
+show_log() {
+    mkdir -p "$LOGDIR"; touch "$LOG"
+    local view=(bash -c 'echo "Atlas log (close this window any time, Atlas keeps running)"; echo; tail -n 200 -F "$1"' atlas "$LOG")
+    local term="${ATLAS_TERMINAL:-${TERMINAL:-}}"
+    if [[ -z "$term" ]]; then
+        for t in kitty alacritty foot wezterm ghostty konsole gnome-terminal xterm; do
+            command -v "$t" >/dev/null && { term="$t"; break; }
+        done
+    fi
+    local cmd
+    case "$(basename "${term%% *}")" in
+        kitty)          cmd=(kitty --class atlas-log --title "Atlas log" "${view[@]}") ;;
+        alacritty)      cmd=(alacritty --class atlas-log --title "Atlas log" -e "${view[@]}") ;;
+        foot)           cmd=(foot --app-id atlas-log --title "Atlas log" "${view[@]}") ;;
+        wezterm)        cmd=(wezterm start --class atlas-log -- "${view[@]}") ;;
+        gnome-terminal) cmd=(gnome-terminal --title "Atlas log" -- "${view[@]}") ;;
+        xterm)          cmd=(xterm -class atlas-log -T "Atlas log" -e "${view[@]}") ;;
+        "")             echo "atlas: no terminal found; the log is at $LOG" >&2; exit 1 ;;
+        *)              read -ra cmd <<<"$term"; cmd+=(-e "${view[@]}") ;;
+    esac
+    setsid "${cmd[@]}" >/dev/null 2>&1 </dev/null &
+}
+
+# Settings › Atlas: "off" = Atlas turned off; "voice-off" = typing only (waking opens the typed chat)
+CONF="$HOME/.config/atlas"
+open_chat() { qs -c daimler ipc call atlas chat >/dev/null 2>&1 || notify "Voice is off: type to Atlas in the library (Super)"; }
+if [[ -e "$CONF/off" ]]; then
+    case "${1:-}" in
+        ""|--wake|--toggle) notify "Atlas is turned off. Turn him on in Settings › Atlas"; exit 0 ;;
+        --background) exit 0 ;;
+        --ask) echo "Atlas is turned off (Settings › Atlas)"; exit 1 ;;
+    esac
+fi
+
+case "${1:-}" in
+    ""|--wake)
+        if [[ -e "$CONF/voice-off" ]]; then open_chat; running || start --sleep; exit 0; fi
+        if running; then send USR2; else start; fi ;;
+    --background)
+        running || start --sleep ;;
+    --toggle)
+        if [[ -e "$CONF/voice-off" ]]; then open_chat; running || start --sleep; exit 0; fi
+        if running; then send USR1; else start; fi ;;
+    --ask)
+        shift
+        # everyday commands (volume, wifi, timers, music, open apps…) are done instantly by Glass,
+        # no AI and no quota; anything else goes to Atlas
+        INSTANT="$HOME/.config/quickshell/daimler/scripts/instant.py"
+        if [[ -f "$INSTANT" ]] && INSTANT_LOG=1 python3 -I "$INSTANT" "$*"; then exit 0; fi
+        SOCK="${XDG_RUNTIME_DIR:-/tmp}/atlas.sock"
+        if ! running; then start --sleep; fi
+        for _ in $(seq 1 60); do [[ -S "$SOCK" ]] && break; sleep 0.25; done
+        exec "$PY" -I "$ATLAS_DIR/ask.py" "$@" ;;
+    --show|--log)
+        show_log ;;
+    --free-vram|--free-gpu)
+        if [[ -x "$PY" ]]; then "$PY" "$ATLAS_DIR/local_vision.py" --unload
+        else notify "Atlas isn't installed yet"; exit 1; fi ;;
+    --gpu-status)
+        "$PY" "$ATLAS_DIR/local_vision.py" --status ;;
+    --quit|--stop)
+        if running; then send TERM; notify "Atlas stopped"; fi ;;
+    --status)
+        if running; then echo "Atlas is running (pid $(<"$PIDFILE")), log: $LOG"; else echo "Atlas is not running"; exit 1; fi ;;
+    -h|--help)
+        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *)
+        echo "atlas: unknown option $1 (try --help)" >&2; exit 2 ;;
+esac

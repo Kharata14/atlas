@@ -1,0 +1,7 @@
+google-genai>=2.3.0
+sounddevice>=0.5
+python-dotenv>=1.0
+vosk>=0.3.45
+httpx>=0.27
+pillow>=10.0
+dbus-next>=0.2.3

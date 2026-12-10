@@ -1,0 +1,17 @@
+Atlas — a voice assistant for the Daimler desktop
+Copyright (C) 2026 the Daimler contributors
+
+Atlas is free software: you can redistribute it and/or modify it under the terms of the GNU General
+Public License as published by the Free Software Foundation, either version 3 of the License, or (at
+your option) any later version. See LICENSE.
+
+Used, not included
+------------------
+  Google Gemini API                https://ai.google.dev      the voice and the thinking (your own API key;
+                                                              what you say and screenshots Atlas takes are
+                                                              sent to Google, under Google's terms)
+  Vosk + its models (Apache-2.0)   https://alphacephei.com/vosk   offline wake word and voice recognition,
+                                                              downloaded by install.sh
+  Ollama (MIT), Qwen3-VL           https://ollama.com         optional local click-finder, asked first
+  Python packages                  requirements.txt           each under its own licence
+"Gemini" is a name of Google LLC. Atlas is not affiliated with Google.
